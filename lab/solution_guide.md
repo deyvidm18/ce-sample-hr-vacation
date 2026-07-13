@@ -37,7 +37,7 @@ Before making any modifications, leverage agentic observability tools via MCP to
 Correct the misinjected environment variable on the European Cloud Run service imperatively.
 1. **Verify Current Configuration:** Confirm `DB_READ_HOST` versus the expected DNS endpoint defined in `terraform/main.tf`.
 2. **Apply Imperative Fix:** Use the Antigravity CLI (`gcloud run services update`) to set `DB_READ_HOST=read-db.hr-vacation.internal` on `hr-vacation-app-europe` in `europe-west1`.
-3. **Verify Routing:** Re-run Cloud Trace sampling and confirm that read queries in `europe-west1` now resolve locally with sub-50 ms latency.
+3. **Verify Routing:** Re-run Cloud Trace sampling and confirm that read queries in `europe-west1` now resolve locally, eliminating the 842ms cross-region latency penalty.
 
 ---
 
@@ -59,7 +59,7 @@ Build the patched container image and deploy it across both regions with zero do
 ### Task 5: Validate System Recovery
 Confirm that both faults are resolved under sustained traffic load.
 1. **Simulate Regional Traffic Load:** Generate concurrent API requests targeting the global Anycast load balancer IP from simulated US and European clients.
-2. **Verify Recovery Targets:** Confirm European p95 latency drops to `< 50 ms`, and `HTTP 500` error rate drops to `0.00%`.
+2. **Verify Recovery Targets:** Confirm the ~840ms European cross-region latency penalty is eliminated, and `HTTP 500` error rate drops to `0.00%`.
 
 ---
 
@@ -142,7 +142,7 @@ app.get('/api/state', async (req, res) => {
 - [ ] **Routing Remediation Verified:** `hr-vacation-app-europe` environment variable `DB_READ_HOST` updated to `read-db.hr-vacation.internal`; Cloud Trace proves local read routing.
 - [ ] **Connection Pool Refactored:** Per-request database driver instantiations removed from `server.js`; a single shared `Pool` initialized at application startup with error handling.
 - [ ] **Multi-Region Hotfix Deployed:** Patched image (`:v2.0.1`) built and deployed to both `us-central1` (`hr-vacation-app`) and `europe-west1` (`hr-vacation-app-europe`).
-- [ ] **Target SLAs Achieved:** European user p95 latency `< 50 ms`; `HTTP 500` error rate holds at `0.00%` under sustained load test.
+- [ ] **Target SLAs Achieved:** European user cross-region latency penalty eliminated; `HTTP 500` error rate holds at `0.00%` under sustained load test.
 
 ---
 
@@ -247,9 +247,9 @@ Deploy the new container image us-central1-docker.pkg.dev/<YOUR_LAB_PROJECT_ID>/
 Using agentic tools or curl benchmark scripts, simulate sustained quarterly-review traffic against the Global External Application Load Balancer Anycast IP from both simulated US and European client profiles for 3 minutes at 50 requests/sec. Report the total requests served and distribution by region.
 ```
 
-#### Prompt 5.2 — Confirm European p95 Latency < 50 ms
+#### Prompt 5.2 — Confirm European Cross-Region Delay is Eliminated
 ```text
-Query Cloud Trace and Cloud Monitoring for the 3-minute load test window. Report the p50, p90, and p95 latency for requests served by hr-vacation-app-europe. Confirm that p95 latency is below the 50 ms target threshold.
+Query Cloud Trace and Cloud Logging for the 3-minute load test window. Verify that requests served by hr-vacation-app-europe no longer report CROSS_ATLANTIC_HOP_DETECTED in headers and that the 842ms simulated propagation latency is eliminated.
 ```
 
 #### Prompt 5.3 — Confirm 0.00% Error Rate & Flat Connections
