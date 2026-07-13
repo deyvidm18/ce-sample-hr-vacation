@@ -1,6 +1,6 @@
 # Advanced Agentic Skills Hands-on Labs — Cheat Sheet / Solution Guide
 **Module 1 · Phase 2 — Break-Fix Challenge & Multi-Region Resiliency**  
-**Reference Application:** CE Sample HR Vacation (`https://github.com/deyvidm18/ce-sample-hr-vacation`)  
+**Reference Application:** CE Sample HR Vacation (`https://github.com/deyvidm18/ce-sample-hr-vacation/tree/feat/v2.0-break-fix`)  
 **Target Audience:** Google Cloud Customer Engineers (CEs), Cloud Architects, and Platform Engineers
 
 ---
