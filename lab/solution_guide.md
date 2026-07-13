@@ -15,10 +15,15 @@ This solution guide walks the Customer Engineer through diagnosing, troubleshoot
 
 ## The Two Planted Faults (Answer Key Summary)
 
-| Fault | Category | Root Cause Location | Symptom | Remediation Strategy |
-| :--- | :--- | :--- | :--- | :--- |
-| **Fault 1** | **Infrastructure & Regional Routing** | `europe-west1` Cloud Run revision (`hr-vacation-app-europe`) environment variables (`DB_READ_HOST`) | European read requests cross the Atlantic to `write-db.hr-vacation.internal` (`us-central1`) instead of using the local European secondary replica (`read-db.hr-vacation.internal`). | Imperatively update the Cloud Run service environment variable (`DB_READ_HOST=read-db.hr-vacation.internal`) using `gcloud run services update` to route local reads through Cloud DNS. |
-| **Fault 2** | **Application Code (Connection Leak)** | Node.js REST API handlers in `server.js` (`/api/state`, `/api/requests`, `/api/requests/:id/action`) | New database client pool (`new Pool()`) instantiated inside route handlers per HTTP request and never released, rapidly exhausting database connection limits (`HTTP 500`). | Refactor `server.js` to initialize a single, long-lived, shared connection pool at application startup outside route handlers and reuse it across all requests. |
+### Fault 1: Infrastructure & Regional Routing Misconfiguration
+- **Root Cause Location:** `europe-west1` Cloud Run service (`hr-vacation-app-europe`) environment variables.
+- **Symptom:** European read requests cross the Atlantic to the US primary database instance (`write-db.hr-vacation.internal`), adding substantial network propagation delay to read workloads.
+- **Remediation Strategy:** Update the Cloud Run service environment variable (`DB_READ_HOST=read-db.hr-vacation.internal`) to route local reads through Cloud DNS to the local European secondary read replica.
+
+### Fault 2: Application Code Connection Leak
+- **Root Cause Location:** Backend Node.js REST API handlers in `server.js` (`/api/state`, `/api/requests`, and `/api/requests/:id/action`).
+- **Symptom:** A new database client pool (`new Pool()`) is instantiated inside the route handlers on every HTTP request and never released, exhausting the connection slots limit and returning HTTP 500 errors.
+- **Remediation Strategy:** Refactor `server.js` to initialize a single, long-lived, shared connection pool at application startup outside the route handlers, and release connections back to the pool in `finally` blocks.
 
 ---
 
