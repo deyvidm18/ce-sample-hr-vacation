@@ -7,7 +7,7 @@ This solution guide walks the Customer Engineer through diagnosing, troubleshoot
 ## Scenario at a Glance
 - **Customer:** Cymbal Group — Enterprise Architecture division. You are the on-call Platform Cloud Engineer paged to resolve an outage.
 - **Workload:** The Vacation Request Subsystem — a Node.js monolithic portal (`server.js`) backed by AlloyDB for PostgreSQL, running across `us-central1` and `europe-west1` fronted by a Global External Application Load Balancer.
-- **As-is / Incident:** Immediately after the v2.0 release, European users see massive latency (>800ms) and the backend Cloud Run service throws intermittent HTTP 500 errors during simulated peak quarterly-review load.
+- **As-is / Incident:** Immediately after the v2.0 release, European users see massive latency (due to cross-region network traversal) and the backend Cloud Run service throws intermittent HTTP 500 errors during simulated peak quarterly-review load.
 - **Target / Recovery:** Symmetric local database read resolution for European users and a clean, refactored global connection pool with a 0% error rate.
 - **Guardrail:** This is a restricted production environment — no Cloud Console access. All diagnosis and remediation is driven through agentic AI tools (Cloud Logging / Cloud Trace via MCP, gcloud tool-calling, and code edits in the Antigravity IDE).
 
@@ -37,7 +37,7 @@ Before making any modifications, leverage agentic observability tools via MCP to
 Correct the misinjected environment variable on the European Cloud Run service imperatively.
 1. **Verify Current Configuration:** Confirm `DB_READ_HOST` versus the expected DNS endpoint defined in `terraform/main.tf`.
 2. **Apply Imperative Fix:** Use the Antigravity CLI (`gcloud run services update`) to set `DB_READ_HOST=read-db.hr-vacation.internal` on `hr-vacation-app-europe` in `europe-west1`.
-3. **Verify Routing:** Re-run Cloud Trace sampling and confirm that read queries in `europe-west1` now resolve locally, eliminating the 842ms cross-region latency penalty.
+3. **Verify Routing:** Re-run Cloud Trace sampling and confirm that read queries in `europe-west1` now resolve locally, eliminating the cross-region network latency penalty.
 
 ---
 
@@ -59,7 +59,7 @@ Build the patched container image and deploy it across both regions with zero do
 ### Task 5: Validate System Recovery
 Confirm that both faults are resolved under sustained traffic load.
 1. **Simulate Regional Traffic Load:** Generate concurrent API requests targeting the global Anycast load balancer IP from simulated US and European clients.
-2. **Verify Recovery Targets:** Confirm the ~840ms European cross-region latency penalty is eliminated, and `HTTP 500` error rate drops to `0.00%`.
+2. **Verify Recovery Targets:** Confirm the European cross-region latency penalty is eliminated, and `HTTP 500` error rate drops to `0.00%`.
 
 ---
 
@@ -67,7 +67,7 @@ Confirm that both faults are resolved under sustained traffic load.
 
 ### Fault 1: Regional Routing Misconfiguration
 - **Location:** Cloud Run service `hr-vacation-app-europe` (`europe-west1`) environment variable `DB_READ_HOST`.
-- **Symptom:** High `europe-west1` read latency (~800+ ms); Cloud Trace spans show cross-region hops.
+- **Symptom:** High `europe-west1` read latency (due to cross-region database queries); Cloud Trace spans show cross-region hops.
 - **Remediation Command:**
   ```bash
   gcloud run services update hr-vacation-app-europe \
@@ -249,7 +249,7 @@ Using agentic tools or curl benchmark scripts, simulate sustained quarterly-revi
 
 #### Prompt 5.2 — Confirm European Cross-Region Delay is Eliminated
 ```text
-Query Cloud Trace and Cloud Logging for the 3-minute load test window. Verify that requests served by hr-vacation-app-europe no longer report CROSS_ATLANTIC_HOP_DETECTED in headers and that the 842ms simulated propagation latency is eliminated.
+Query Cloud Trace and Cloud Logging for the 3-minute load test window. Verify that requests served by hr-vacation-app-europe no longer report CROSS_ATLANTIC_HOP_DETECTED in headers and that the cross-region database query latency is eliminated.
 ```
 
 #### Prompt 5.3 — Confirm 0.00% Error Rate & Flat Connections

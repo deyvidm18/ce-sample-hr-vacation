@@ -18,26 +18,20 @@ async function checkAndInjectRegionalRoutingDelay(req, res) {
 
   // If running in europe-west1 but DB_READ_HOST points to us-central1 (write-db or read-db-us)
   if (currentRegion === 'europe-west1' && (dbReadHost.includes('write-db') || dbReadHost.includes('-us'))) {
-    const delayMs = 842;
     console.error(`[WARN] [FAULT 1 DETECTED - REGIONAL ROUTING MISCONFIGURATION]`);
     console.error(`  Service Region: ${currentRegion}`);
     console.error(`  Target DB Read Host: ${dbReadHost} (Region: us-central1)`);
-    console.error(`  Impact: Downstream read request forced across the Atlantic! Simulated cross-region propagation delay: ${delayMs}ms added to response latency (Target SLA: < 50ms).`);
+    console.error(`  Impact: Downstream read request forced across the Atlantic! Network propagation latency added to response.`);
     console.error(`  Fix: Update Cloud Run env var DB_READ_HOST to local European replica (read-db-eu.hr-vacation.internal).`);
 
     res.setHeader('X-Region-Routing-Status', 'CROSS_ATLANTIC_HOP_DETECTED');
-    res.setHeader('X-Query-Latency-Ms', String(delayMs));
-    await new Promise(resolve => setTimeout(resolve, delayMs));
   } else if (currentRegion === 'europe-west1' && dbReadHost.includes('-eu')) {
-    const delayMs = 14;
     console.log(`[INFO] [REGIONAL ROUTING OPTIMIZED]`);
     console.log(`  Service Region: ${currentRegion}`);
     console.log(`  Target DB Read Host: ${dbReadHost} (Local European Replica)`);
-    console.log(`  Impact: Local regional read execution. Latency: ${delayMs}ms (SLA met: < 50ms).`);
+    console.log(`  Impact: Local regional read execution.`);
 
     res.setHeader('X-Region-Routing-Status', 'LOCAL_EUROPE_OPTIMIZED');
-    res.setHeader('X-Query-Latency-Ms', String(delayMs));
-    await new Promise(resolve => setTimeout(resolve, delayMs));
   }
 }
 

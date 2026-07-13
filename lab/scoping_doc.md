@@ -52,4 +52,4 @@ You have been paged to resolve this outage. Because this is a restricted product
 
 #### 5. Validate System Recovery
 - **Action:** Run load verification queries.
-- **Goal:** Confirm that the ~840ms cross-region latency penalty is eliminated for European users (meaning queries resolve locally at the replica region) and that the backend service maintains a 0% error rate under sustained review cycles.
+- **Goal:** Confirm that the cross-region network propagation delay is eliminated for European users (meaning queries resolve locally at the replica region, dropping read latency to local network levels) and that the backend service maintains a 0% error rate under sustained review cycles.

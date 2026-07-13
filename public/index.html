@@ -331,7 +331,7 @@
             <ul style="padding-left: 1.2rem; color: var(--text-primary); font-size: 0.9rem; line-height: 1.6; display: flex; flex-direction: column; gap: 0.5rem;">
               <li><strong>Customer:</strong> Cymbal Group — Enterprise Architecture division.</li>
               <li><strong>Workload:</strong> Multi-region Vacation Request Subsystem (primary <code>us-central1</code>, secondary <code>europe-west1</code>, fronted by a Global External Application Load Balancer).</li>
-              <li><strong>Symptom 1 (Latency):</strong> European client requests experience a ~840ms cross-region latency penalty due to transatlantic routing hop.</li>
+              <li><strong>Symptom 1 (Latency):</strong> European client requests experience high cross-region network propagation delay due to transatlantic routing hop.</li>
               <li><strong>Symptom 2 (Outage):</strong> Backend Cloud Run service throws intermittent HTTP 500 database pool exhaustion errors under sustained load.</li>
             </ul>
           </div>
