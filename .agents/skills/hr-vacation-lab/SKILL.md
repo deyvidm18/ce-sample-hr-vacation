@@ -61,50 +61,34 @@ gcloud run services update hr-vacation-app-europe \
 ## Application Refactoring Pattern: Global Connection Pool (Task 3)
 
 ### The Anti-Pattern (Connection Leak in `server.js`)
-Do **NOT** instantiate database drivers (`Pool` or `Client`) or Redis clients (`redis.createClient()`) inside HTTP route handlers (`/api/requests`, `/api/state`, etc.):
+Do **NOT** instantiate database connection pools (`new Pool()`) inside HTTP route handlers (`/api/requests`, `/api/state`, etc.):
 ```javascript
-// ❌ WRONG: Creates a new TCP connection on every HTTP request and leaks it!
+// ❌ WRONG: Creates a new client pool on every HTTP request and leaks it!
 app.get('/api/state', async (req, res) => {
-  const redisClient = redis.createClient({ url: process.env.REDIS_ADDR });
-  await redisClient.connect();
-  
-  const pool = new Pool({ host: process.env.DB_WRITE_HOST, ... });
+  const config = getDbConfig(false);
+  const pool = new Pool(config);
   const client = await pool.connect();
   // ...
-  // BUG: redisClient.quit() and client.release() / pool.end() are OMITTED -> sockets leak!
+  // BUG: client.release() and pool.end() are OMITTED -> database sockets leak!
 });
 ```
 
 ### The Canonical Refactoring Pattern
-Hoist the `Pool` and `redisClient` initialization to top-level application startup (`server.js`), attach `error` listeners, and acquire/release clients properly:
+Hoist the `Pool` initialization to top-level application startup (`server.js`), attach `error` listeners, and acquire/release clients properly:
 
 ```javascript
 // ✅ CORRECT: Single global connection pool created once at startup outside handlers
-const redis = require('redis');
 const { Pool } = require('pg');
 
-// 1. Redis Global Pool
-const redisClient = redis.createClient({ url: process.env.REDIS_ADDR || 'redis://localhost:6379' });
-redisClient.on('error', (err) => console.error('Redis error:', err));
-redisClient.connect().catch(err => console.error('Redis startup error:', err));
-
-// 2. PostgreSQL Global Pool
-const pool = new Pool({
-  host: process.env.DB_WRITE_HOST || 'write-db.hr-vacation.internal',
-  user: 'postgres',
-  password: process.env.DB_PASS,
-  database: 'hr_vacation',
-  max: 20,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 5000
-});
+// 1. PostgreSQL Global Pool
+const pool = new Pool(getDbConfig(false));
 
 pool.on('error', (err) => {
   console.error('Unexpected error on idle client pool', err);
 });
 
 app.get('/api/state', async (req, res) => {
-  // Re-use shared redisClient across all requests
+  // 2. Re-use shared global client pool
   const client = await pool.connect();
   try {
     const data = await client.query('SELECT * FROM workflows');
@@ -112,7 +96,7 @@ app.get('/api/state', async (req, res) => {
   } catch (err) {
     res.status(500).json({ error: 'Query failed' });
   } finally {
-    // MANDATORY: Always release database client back to pool
+    // 3. MANDATORY: Always release database client back to pool in finally block
     client.release();
   }
 });
