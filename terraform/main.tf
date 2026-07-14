@@ -50,6 +50,8 @@ resource "google_vpc_access_connector" "vpc_connector" {
   region        = var.region
   ip_cidr_range = "10.8.0.0/28"
   network       = google_compute_network.vpc_network.name
+  min_instances = 2
+  max_instances = 3
 }
 
 # Private Service Networking (For Private AlloyDB communication)
