@@ -1,7 +1,30 @@
+# Dependency directories
 node_modules/
-launchpad-starter/
-.bin/
-terraform/terraform.tfvars
-.terraform/
-*.tfstate*
 
+# Local development helpers
+.bin/
+.env
+.env.local
+.env.*.local
+*.log
+launchpad-starter/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Terraform files
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+terraform.tfvars
+terraform.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraform.lock.hcl
+
+# Temporary build/export artifacts
+lab/solution_guide.html
